@@ -120,12 +120,28 @@ WSGI_APPLICATION = 'project.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Hybrid Database Configuration
+# SQLite for Django auth/admin, MongoDB for app data
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# MongoDB Configuration with MongoEngine
+import mongoengine
+
+MONGODB_SETTINGS = {
+    'db': config('MONGO_DB_NAME', default='infinite_clinic_db'),
+    'host': config('MONGO_URI', default='mongodb://localhost:27017'),
+}
+
+# Connect to MongoDB
+mongoengine.connect(
+    db=MONGODB_SETTINGS['db'],
+    host=MONGODB_SETTINGS['host']
+)
 
 
 # Password validation
