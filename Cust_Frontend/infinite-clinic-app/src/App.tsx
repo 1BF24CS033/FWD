@@ -10,6 +10,7 @@ import { Footer } from './components/Footer';
 import { FaqPage } from './components/FaqPage';
 import { AboutUs } from './components/AboutUs';
 import { TestBookingPage } from './components/TestBookingPage';
+import { AuthPage } from './components/AuthPage';
 
 
 const Header = () => {
@@ -57,7 +58,9 @@ const Header = () => {
         backgroundColor='#384A5C'
         color='white'
         size="md"
-                        _hover={{
+                          as={RouterLink} 
+                          to="/login"
+                          _hover={{
                           bg: '#D7EBF0',
                           color: 'black',
                           borderWidth: '2px',
@@ -141,6 +144,8 @@ function App() {
             <Route path="/faq" element={<MainLayout><FaqPage /></MainLayout>} />
             <Route path="/AboutUs" element={<MainLayout><AboutUs /></MainLayout>} />
             <Route path="/all-tests" element={<MainLayout><TestBookingPage /></MainLayout>} />
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/signup" element={<AuthPage />} />
           </Routes>
         </AnimatePresence>
       </Box>

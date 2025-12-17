@@ -11,7 +11,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken # <-- Import RefreshToken for logout
 
-from .models import Todo
+from .models import Todo, Booking
 from .serializers import TodoSerializer, UserRegisterSerializer, UserSerializer
 
 from datetime import datetime, timedelta
@@ -173,3 +173,39 @@ def get_todos(request):
 def is_logged_in(request):
     serializer = UserSerializer(request.user, many=False)
     return Response(serializer.data)
+
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def checkout(request):
+    user = request.user
+    data = request.data
+    
+    # 1. Extract data sent from Frontend
+    # Expected data: { "items": [...], "totalPrice": 500 }
+    cart_items = data.get('items', [])
+    total_price = data.get('totalPrice', 0)
+
+    # 2. Create a formatted string of items for the record
+    # Example: "Blood Test, X-Ray"
+    item_names = [item['name'] for item in cart_items]
+    details_string = ", ".join(item_names)
+
+    # 3. Create the Booking in Database
+    booking = Booking.objects.create(
+        user=user,
+        booking_details=details_string,
+        total_price=total_price,
+        status="Confirmed"
+    )
+
+    # 4. Return Data for the "Thank You" Page
+    return Response({
+        "booking_id": booking.id,
+        "user": user.username,
+        "date": booking.created_at.strftime("%Y-%m-%d"),
+        "items": details_string,
+        "amount": booking.total_price,
+        "status": booking.status
+    }, status=status.HTTP_201_CREATED)
