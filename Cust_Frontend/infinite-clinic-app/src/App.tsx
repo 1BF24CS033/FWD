@@ -1,9 +1,10 @@
-import { Box, Flex, Heading, Button, Link as ChakraLink, VStack} from '@chakra-ui/react';
+import { Box, Flex, Heading, Button, Link as ChakraLink, VStack, Menu, MenuButton, MenuList, MenuItem} from '@chakra-ui/react';
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { Link as ScrollLink } from 'react-scroll';
 import { Routes, Route, Link as RouterLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 import { HomePage } from './components/HomePage';
 import { Footer } from './components/Footer';
@@ -11,11 +12,13 @@ import { FaqPage } from './components/FaqPage';
 import { AboutUs } from './components/AboutUs';
 import { TestBookingPage } from './components/TestBookingPage';
 import { AuthPage } from './components/AuthPage';
+import { TestAPI } from './components/TestAPI';
 
 
 const Header = () => {
   const location = useLocation();
   const path = location.pathname;
+  const { user, logout, isLoggedIn } = useAuth();
 
   return (
     <Flex as="header" p={4} borderBottomWidth="1px" alignItems="center" position="sticky" top={0} bg="white" zIndex={5} justifyContent="space-between">
@@ -36,6 +39,9 @@ const Header = () => {
           ) : (
             <ChakraLink as={RouterLink} to="/" _hover={{ textDecoration: 'none' }}>Home</ChakraLink>
           )}
+          
+
+          
           {path !== '/faq' && (
             <ChakraLink as={RouterLink} to="/faq" _hover={{ textDecoration: 'none' }}>
               FAQs
@@ -54,18 +60,32 @@ const Header = () => {
             </ChakraLink>
           )}
         </Flex>
-        <Button 
-        backgroundColor='#384A5C'
-        color='white'
-        size="md"
-                          as={RouterLink} 
-                          to="/login"
-                          _hover={{
-                          bg: '#D7EBF0',
-                          color: 'black',
-                          borderWidth: '2px',
-                          borderColor: '#000000'
-                        }}>Log In</Button>
+        
+        {isLoggedIn ? (
+          <Menu>
+            <MenuButton as={Button} backgroundColor='#384A5C' color='white' size="md">
+              Welcome, {user?.username}
+            </MenuButton>
+            <MenuList>
+              <MenuItem onClick={logout}>Logout</MenuItem>
+            </MenuList>
+          </Menu>
+        ) : (
+          <Button 
+            backgroundColor='#384A5C'
+            color='white'
+            size="md"
+            as={RouterLink} 
+            to="/login"
+            _hover={{
+              bg: '#D7EBF0',
+              color: 'black',
+              borderWidth: '2px',
+              borderColor: '#000000'
+            }}>
+            Log In
+          </Button>
+        )}
       </Flex>
     </Flex>
   );
@@ -86,7 +106,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => (
   </motion.div>
 );
 
-function App() {
+function AppContent() {
   const preloaderRef = useRef<HTMLDivElement>(null);
   const preloaderLogoRef = useRef<HTMLHeadingElement>(null);
   const loadingBarRef = useRef<HTMLDivElement>(null);
@@ -144,12 +164,22 @@ function App() {
             <Route path="/faq" element={<MainLayout><FaqPage /></MainLayout>} />
             <Route path="/AboutUs" element={<MainLayout><AboutUs /></MainLayout>} />
             <Route path="/all-tests" element={<MainLayout><TestBookingPage /></MainLayout>} />
+
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />
+            <Route path="/test-api" element={<TestAPI />} />
           </Routes>
         </AnimatePresence>
       </Box>
     </>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 

@@ -14,4 +14,7 @@ urlpatterns = [
     
     # Dashboard
     path('dashboard/stats/', mongo_views.dashboard_stats, name='dashboard-stats'),
+    
+    # Test Booking
+    path('book-test/', mongo_views.book_test_with_patients, name='book-test'),
 ]

@@ -15,8 +15,8 @@ class Patient(Document):
     first_name = fields.StringField(max_length=100, required=True)
     age = fields.IntField(min_value=0, required=True)
     gender = fields.StringField(max_length=1, choices=GENDER_CHOICES, required=True)
-    phone_number = fields.StringField(max_length=15, unique=True, null=True)
-    email = fields.EmailField(unique=True, null=True)
+    phone_number = fields.StringField(max_length=15, null=True)  # Removed unique constraint
+    email = fields.EmailField(null=True)  # Removed unique constraint
     created_at = fields.DateTimeField(default=datetime.utcnow)
     
     meta = {

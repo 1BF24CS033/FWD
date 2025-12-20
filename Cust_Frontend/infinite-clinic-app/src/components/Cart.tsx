@@ -1,10 +1,13 @@
 import { 
-  Box, Heading, Text, Button, VStack, HStack, Spacer, Divider, CloseButton, Center 
+  Box, Heading, Text, Button, VStack, HStack, Spacer, Divider, CloseButton, Center, useToast 
 } from '@chakra-ui/react';
 import { useState } from 'react';
 
 export const Cart = ({ cart, onRemove, onEditInfo }: any) => {
   const [isCheckoutComplete, setIsCheckoutComplete] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [bookingDetails, setBookingDetails] = useState<any>(null);
+  const toast = useToast();
 
   // Safe calculation in case cart is undefined
   const safeCart = cart || [];
@@ -16,10 +19,62 @@ export const Cart = ({ cart, onRemove, onEditInfo }: any) => {
     return false;
   };
 
-  const handleCheckout = () => {
-    // DEBUG: This alert MUST show up if the button is clickable
-    alert("Checkout initiated!"); 
-    setIsCheckoutComplete(true);
+  const handleCheckout = async () => {
+    setIsLoading(true);
+    
+    try {
+      // Prepare data for MongoDB
+      const bookingData = {
+        cart_items: safeCart.map((item: any) => ({
+          name: item.name,
+          price: item.price,
+          patients: item.patients.filter((p: any) => !p.name.startsWith('Self')) // Only send non-self patients
+        })),
+        total_price: cartTotal
+      };
+
+      console.log('Sending booking data:', bookingData); // Debug log
+
+      // Send to MongoDB via Django API
+      const response = await fetch('http://127.0.0.1:8000/api/mongo/book-test/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(bookingData),
+      });
+
+      const result = await response.json();
+      console.log('Booking response:', result); // Debug log
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Booking failed');
+      }
+      
+      // Simple success message
+      toast({
+        title: 'Booking Done!',
+        description: 'Patient data saved to database',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+
+      setBookingDetails(result);
+      setIsCheckoutComplete(true);
+
+    } catch (error: any) {
+      console.error('Booking error:', error); // Debug log
+      toast({
+        title: 'Booking Failed',
+        description: error.message || 'Please try again later',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -36,9 +91,19 @@ export const Cart = ({ cart, onRemove, onEditInfo }: any) => {
       {isCheckoutComplete ? (
         <Center flexDirection="column" py={10}>
           <Text fontSize="4xl" mb={4}>✅</Text>
-          <Heading size="md" mb={2} color="green.500">Checkout Complete</Heading>
-          <Text color="gray.600">Thank you for your order!</Text>
-          <Button mt={4} onClick={() => setIsCheckoutComplete(false)}>Reset</Button>
+          <Heading size="md" mb={2} color="green.500">Booking Confirmed!</Heading>
+          {bookingDetails && (
+            <VStack spacing={2} mt={4}>
+              <Text fontSize="sm"><strong>Booking ID:</strong> {bookingDetails.booking_id}</Text>
+              <Text fontSize="sm"><strong>Patients:</strong> {bookingDetails.total_patients}</Text>
+              <Text fontSize="sm"><strong>Amount:</strong> ₹{bookingDetails.total_amount}</Text>
+            </VStack>
+          )}
+          <Text color="gray.600" mt={2}>Patient data saved to database!</Text>
+          <Button mt={4} onClick={() => {
+            setIsCheckoutComplete(false);
+            setBookingDetails(null);
+          }}>Book More Tests</Button>
         </Center>
       ) : (
         <>
@@ -73,9 +138,10 @@ export const Cart = ({ cart, onRemove, onEditInfo }: any) => {
                 size="lg" 
                 mt={4} 
                 onClick={handleCheckout}
-                // Removed isDisabled temporarily to test clickability
+                isLoading={isLoading}
+                loadingText="Processing..."
               >
-                Checkout
+                Book Tests & Save Patients
               </Button>
             </VStack>
           )}

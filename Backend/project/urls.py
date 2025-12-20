@@ -9,6 +9,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("", include("app.urls")),
     path('auth/', include('base.urls')),
+    path('api/mongo/', include('app.mongo_urls')),  # MongoDB API endpoints
 ]
 
 if settings.DEBUG:

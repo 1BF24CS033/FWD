@@ -171,3 +171,74 @@ def dashboard_stats(request):
         return Response(stats, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Test Booking with Patient Data
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def book_test_with_patients(request):
+    try:
+        print(f"Received booking data: {request.data}")  # Debug log
+        
+        data = request.data
+        cart_items = data.get('cart_items', [])
+        total_price = data.get('total_price', 0)
+        
+        print(f"Cart items: {cart_items}")  # Debug log
+        print(f"Total price: {total_price}")  # Debug log
+        
+        # Store all patients from the booking
+        booking_patients = []
+        
+        for cart_item in cart_items:
+            test_name = cart_item.get('name', '')
+            patients = cart_item.get('patients', [])
+            
+            print(f"Processing test: {test_name}, patients: {patients}")  # Debug log
+            
+            for patient_data in patients:
+                # Skip if it's "Self" - we'll handle that separately
+                if patient_data.get('name', '').startswith('Self'):
+                    print(f"Skipping self patient: {patient_data}")  # Debug log
+                    continue
+                
+                # Skip empty patient data
+                if not patient_data.get('name') or not patient_data.get('age'):
+                    print(f"Skipping incomplete patient: {patient_data}")  # Debug log
+                    continue
+                    
+                # Create patient in MongoDB
+                patient = Patient(
+                    first_name=patient_data.get('name', ''),
+                    age=int(patient_data.get('age', 0)) if patient_data.get('age') else 0,
+                    gender=patient_data.get('gender', '').upper()[:1] if patient_data.get('gender') else 'O',
+                    phone_number=None,  # We'll add this later if needed
+                    email=None  # We'll add this later if needed
+                )
+                patient.save()
+                print(f"Saved patient: {patient.first_name} with ID: {patient.id}")  # Debug log
+                
+                booking_patients.append({
+                    'patient_id': str(patient.id),
+                    'patient_name': patient.first_name,
+                    'test_name': test_name,
+                    'age': patient.age,
+                    'gender': patient.gender
+                })
+        
+        print(f"Total patients saved: {len(booking_patients)}")  # Debug log
+        
+        # Return booking confirmation
+        return Response({
+            'success': True,
+            'message': 'Test booking successful!',
+            'booking_id': f"BK{datetime.utcnow().strftime('%Y%m%d%H%M%S')}",
+            'total_patients': len(booking_patients),
+            'total_amount': total_price,
+            'patients': booking_patients
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        print(f"Booking error: {str(e)}")  # Debug log
+        import traceback
+        traceback.print_exc()  # Print full error trace
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)

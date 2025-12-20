@@ -14,12 +14,10 @@ import {
   Divider,
   InputGroup,
   InputRightElement,
-  IconButton,
 } from '@chakra-ui/react';
-// Assuming you are using lucide-react or similar for icons. 
-// If not, you can use standard text or chakra icons.
-import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons'; 
+// Using simple text for show/hide password 
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -27,6 +25,7 @@ export const AuthPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const { login } = useAuth();
 
   // Form State
   const [formData, setFormData] = useState({
@@ -43,6 +42,8 @@ export const AuthPage = () => {
     e.preventDefault();
     setIsLoading(true);
 
+    console.log('Form submitted:', { isLogin, formData }); // Debug log
+
     // Basic Validation
     if (!isLogin && formData.password !== formData.confirmPassword) {
       toast({
@@ -56,37 +57,51 @@ export const AuthPage = () => {
     }
 
     // --- DJANGO BACKEND CONNECTION ---
-    const endpoint = isLogin ? '/api/login/' : '/api/signup/';
+    const endpoint = isLogin ? '/auth/login/' : '/auth/register/';
+    const url = `http://127.0.0.1:8000${endpoint}`;
+    
+    console.log('Making request to:', url); // Debug log
     
     try {
-      const response = await fetch(`http://your-django-backend-url.com${endpoint}`, {
+      const response = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          username: formData.email,
           email: formData.email,
           password: formData.password,
         }),
+        credentials: 'include', // Important for cookies
       });
 
+      console.log('Response status:', response.status); // Debug log
       const data = await response.json();
+      console.log('Response data:', data); // Debug log
 
       if (response.ok) {
         toast({
           title: isLogin ? "Welcome back!" : "Account created!",
-          description: "Redirecting to dashboard...",
+          description: "Redirecting...",
           status: "success",
-          duration: 3000,
+          duration: 2000,
         });
         
-        // Save token if your Django sends one (JWT/Auth Token)
-        if (data.token) {
-          localStorage.setItem('authToken', data.token);
+        // Save user data to auth context
+        if (data.user) {
+          login(data.user);
+        } else {
+          // Fallback user data
+          login({
+            id: 1,
+            username: formData.email.split('@')[0],
+            email: formData.email
+          });
         }
         
         // Redirect logic
-        navigate('/dashboard'); 
+        navigate('/'); 
       } else {
         throw new Error(data.message || "Something went wrong");
       }
@@ -171,14 +186,15 @@ export const AuthPage = () => {
                     placeholder="Enter your password"
                   />
                   <InputRightElement width="4.5rem">
-                    <IconButton
+                    <Button
                       h="1.75rem"
                       size="sm"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      icon={showPassword ? <ViewOffIcon /> : <ViewIcon />}
                       bg="transparent"
-                    />
+                      fontSize="xs"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </Button>
                   </InputRightElement>
                 </InputGroup>
               </FormControl>
